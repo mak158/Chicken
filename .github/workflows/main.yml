@@ -6,20 +6,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download Godot 4.8 iOS Template & Package IPA
-        run: |
-          # Скачиваем официальные шаблоны экспорта Godot 4.8-stable (или берем напрямую из релиза)
-          wget -q https://github.com -O templates.tpz
-          unzip -q templates.tpz "templates/ios.zip"
-          unzip -q templates/ios.zip -d ios_template
+      - name: Setup Godot 4.8 Templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          include-templates: true
 
-          # Собираем .app с вашим Chicken Factory.pck
+      - name: Package IPA
+        run: |
+          TEMPLATE_ZIP=$(find ~/.local/share/godot/export_templates -name "ios.zip" | head -n 1)
+          mkdir -p ios_template
+          unzip -q "$TEMPLATE_ZIP" -d ios_template
+
           mkdir -p Payload
           APP_PATH=$(find ios_template -name "*.app" | head -n 1)
           cp -r "$APP_PATH" "Payload/Chicken Factory.app"
           cp "Chicken Factory.pck" "Payload/Chicken Factory.app/Chicken Factory.pck"
 
-          # Упаковываем в готовый IPA
           zip -qr ChickenFactory.ipa Payload
 
       - uses: actions/upload-artifact@v4
