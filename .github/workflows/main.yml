@@ -1,27 +1,25 @@
-name: Build IPA from PCK
+name: Build IPA Fast
 on: [push]
 jobs:
   build-ipa:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Godot 4.8 Templates
-        uses: chickensoft-games/setup-godot@v2
-        with:
-          version: 4.8.0
-          include-templates: true
-
-      - name: Package IPA
+      - name: Download Godot 4.8 iOS Template & Package IPA
         run: |
-          TEMPLATE_ZIP=$(find ~/Library/Application\ Support/Godot/export_templates -name "ios.zip" | head -n 1)
-          mkdir -p ios_template
-          unzip -q "$TEMPLATE_ZIP" -d ios_template
+          # Скачиваем официальные шаблоны экспорта Godot 4.8-stable (или берем напрямую из релиза)
+          wget -q https://github.com -O templates.tpz
+          unzip -q templates.tpz "templates/ios.zip"
+          unzip -q templates/ios.zip -d ios_template
 
+          # Собираем .app с вашим Chicken Factory.pck
           mkdir -p Payload
-          cp -r $(find ios_template -name "*.app" | head -n 1) "Payload/Chicken Factory.app"
+          APP_PATH=$(find ios_template -name "*.app" | head -n 1)
+          cp -r "$APP_PATH" "Payload/Chicken Factory.app"
           cp "Chicken Factory.pck" "Payload/Chicken Factory.app/Chicken Factory.pck"
 
+          # Упаковываем в готовый IPA
           zip -qr ChickenFactory.ipa Payload
 
       - uses: actions/upload-artifact@v4
