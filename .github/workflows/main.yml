@@ -1,57 +1,28 @@
-name: Build IPA Fast
+name: Build iOS IPA
 on: [push]
 jobs:
   build-ipa:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Godot 4.8 Templates
+      - name: Setup Godot 4.8
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.8.0
           include-templates: true
 
-      - name: Package IPA
+      - name: Export Xcode Project & Build IPA
         run: |
-          TEMPLATE_ZIP=$(find ~/.local/share/godot/export_templates -name "ios.zip" | head -n 1)
-          mkdir -p ios_template
-          unzip -q "$TEMPLATE_ZIP" -d ios_template
-
-          BIN_PATH=$(find ios_template -type f -name "godot_ios" | head -n 1)
-          mkdir -p "Payload/Chicken Factory.app"
-          cp "$BIN_PATH" "Payload/Chicken Factory.app/Chicken Factory"
-          chmod +x "Payload/Chicken Factory.app/Chicken Factory"
-          cp "Chicken Factory.pck" "Payload/Chicken Factory.app/Chicken Factory.pck"
-
-          cat << 'EOF' > "Payload/Chicken Factory.app/Info.plist"
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">
-          <plist version="1.0">
-          <dict>
-            <key>CFBundleExecutable</key>
-            <string>Chicken Factory</string>
-            <key>CFBundleIdentifier</key>
-            <string>com.mak158.chickenfactory</string>
-            <key>CFBundleName</key>
-            <string>Chicken Factory</string>
-            <key>CFBundlePackageType</key>
-            <string>APPL</string>
-            <key>CFBundleShortVersionString</key>
-            <string>1.0</string>
-            <key>CFBundleVersion</key>
-            <string>1</string>
-            <key>LSRequiresIPhoneOS</key>
-            <true/>
-            <key>MinimumOSVersion</key>
-            <string>13.0</string>
-          </dict>
-          </plist>
-          EOF
-
+          mkdir -p build/ios
+          godot --headless --export-release "iOS" "build/ios/Chicken Factory.xcodeproj"
+          cd build/ios
+          xcodebuild -project "Chicken Factory.xcodeproj" -scheme "Chicken Factory" -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO build SYMROOT=build
+          mkdir -p Payload
+          cp -r "build/Release-iphoneos/Chicken Factory.app" Payload/
           zip -qr ChickenFactory.ipa Payload
 
       - uses: actions/upload-artifact@v4
         with:
           name: ChickenFactory-IPA
-          path: ChickenFactory.ipa
+          path: build/ios/ChickenFactory.ipa
