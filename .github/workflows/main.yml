@@ -15,7 +15,7 @@ jobs:
       - name: Export Xcode Project & Build IPA
         run: |
           mkdir -p build/ios
-          godot --headless --export-release "iOS" "build/ios/Chicken Factory.xcodeproj"
+          godot --headless --path . --export-release "iOS" "build/ios/Chicken Factory.xcodeproj"
           cd build/ios
           xcodebuild -project "Chicken Factory.xcodeproj" -scheme "Chicken Factory" -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO build SYMROOT=build
           mkdir -p Payload
